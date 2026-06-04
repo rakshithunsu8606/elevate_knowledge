@@ -20,8 +20,12 @@ import { useAddProgressMutation, useGetAllProgressQuery, useUpdateProgressMutati
 import { useAddEnrollmentMutation, useGetAllEnrollmentQuery } from '../../Redux/api/Enrollment.APi';
 import { TiTick } from "react-icons/ti";
 import CheckIcon from '@mui/icons-material/Check';
+import { useCreateCertificateMutation } from '../../Redux/api/Certificate.Api';
+import { useAddReviewMutation, useDeleteReviewMutation, useGetAllReviewQuery } from '../../Redux/api/Review.APi';
+import { useFormik } from 'formik';
 
 function Course_details(props) {
+    const [rating, setRating] = useState()
 
     const [cartItems, setCartItems] = useState([]);
 
@@ -46,7 +50,7 @@ function Course_details(props) {
 
     const selectedCategory = data?.data?.filter((v) => v._id === id)
 
-    console.log(selectedCategory);
+    console.log(selectedCategory?._id);
 
     const Sectionss = Section?.data?.filter((v) => v.course_id === id)
 
@@ -215,6 +219,137 @@ function Course_details(props) {
 
     console.log(videoDur);
 
+    const [createCertificate] = useCreateCertificateMutation()
+
+
+    const handleCertificate = async (id) => {
+
+        try {
+            console.log(id);
+
+
+            const courseeee = Sectionss.find((v) => v._id === id)
+
+            console.log(courseeee);
+
+            console.log(courseeee.course_id);
+
+
+            const data = await createCertificate({
+                course_id: courseeee.course_id,
+                user_id: Auth?.user?._id,
+                grade: 'A+',
+                date: Date.now(),
+                percentage: 100,
+            })
+
+            console.log(data);
+
+
+            const res = await createCertificate(data.data).unwrap();
+
+            console.log(res);
+
+            const url = res?.data?.certificate_url;
+
+            console.log("URL", url);
+
+            window.open(url, "_blank");
+        } catch (error) {
+            console.log(error);
+
+        }
+
+
+
+
+    }
+
+    const { data: review } = useGetAllReviewQuery();
+
+    console.log(review);
+
+
+    const [addreview] = useAddReviewMutation();
+
+    const reviews = review?.data?.some((v) => v.user_id === Auth.user._id);
+
+    console.log(reviews);
+
+    const coursereview = review?.data?.filter((v) => v.course_id === id);
+
+    console.log(coursereview);
+
+    const avarageRating = coursereview?.reduce((acc, v, i) => acc + v.rating, 0) / coursereview?.length;
+
+    console.log(avarageRating);
+
+
+    const [deleteReview] = useDeleteReviewMutation()
+
+
+    const formik = useFormik({
+        initialValues: {
+            comment: ''
+        },
+        enableReinitialize: true,
+        onSubmit: async (values) => {
+            console.log(values);
+
+            let course_id = course?.find((v) => v?._id === id)
+
+            await addreview({
+                user_id: auth?.auth?._id,
+                comment: values.comment,
+                course_id: course_id._id,
+                rating: rating
+            })
+        }
+    });
+
+    const handleEditReview = (val) => {
+        console.log(val);
+
+
+
+    }
+
+
+    let filterReview = review?.data?.filter((v) => v?.course_id === id);
+
+    console.log(filterReview);
+
+    let totalStars = 5;
+
+    const ratingCount = {
+        5: 0,
+        4: 0,
+        3: 0,
+        2: 0,
+        1: 0,
+    };
+
+    filterReview?.forEach((review) => {
+        ratingCount[review.rating]++;
+    });
+
+    let totalReviews = filterReview?.length
+
+
+    const ratingProgress = [5, 4, 3, 2, 1].map((star) => ({
+        stars: star,
+        progress: totalReviews > 0 ? (ratingCount[star] / totalReviews) * 100 : 0,
+    }));
+    console.log(ratingProgress);
+
+    const { handleSubmit, handleChange, handleBlur, values, errors, touched } = formik
+
+
+
+
+
+
+
 
 
 
@@ -362,11 +497,6 @@ Page content START */}
 
                                                     console.log(Match_Con);
 
-
-
-
-
-
                                                     const sort = Match_Con?.sort((a, b) => a.order - b.order)
 
                                                     console.log(sort);
@@ -402,7 +532,8 @@ Page content START */}
                                                                     {v.name}
                                                                     <span className="small ms-2">
                                                                         ({totalContents} Lectures | {percentage}% completed)
-                                                                    </span>                                                                </button>
+                                                                    </span>
+                                                                </button>
                                                             </h6>
                                                             <div id={"collapse-" + i} className="accordion-collapse collapse" aria-labelledby={"heading-" + i} data-bs-parent="#accordionExample2">
                                                                 {/* Accordion body START */}
@@ -491,6 +622,18 @@ Page content START */}
 
                                                                     }
                                                                     <hr /> {/* Divider */}
+                                                                    {
+                                                                        percentage === 100 && (
+                                                                            <div className="text-end mt-3">
+                                                                                <button
+                                                                                    className="btn btn-success"
+                                                                                    onClick={() => handleCertificate(v._id)}
+                                                                                >
+                                                                                    Download Certificate
+                                                                                </button>
+                                                                            </div>
+                                                                        )
+                                                                    }
                                                                 </div>
                                                                 <div className="accordion-body">
                                                                     <NavLink to={`/Quiz/${v._id}`}>
@@ -608,236 +751,178 @@ Page content START */}
                                             <div className="col-md-4 mb-3 mb-md-0">
                                                 <div className="text-center">
                                                     {/* Info */}
-                                                    <h2 className="mb-0">4.5</h2>
+                                                    <h2 className="mb-0">{avarageRating ? avarageRating : 0}</h2>
                                                     {/* Star */}
-                                                    <ul className="list-inline mb-0">
-                                                        <li className="list-inline-item me-0"><i className="fas fa-star text-warning" /></li>
-                                                        <li className="list-inline-item me-0"><i className="fas fa-star text-warning" /></li>
-                                                        <li className="list-inline-item me-0"><i className="fas fa-star text-warning" /></li>
-                                                        <li className="list-inline-item me-0"><i className="fas fa-star text-warning" /></li>
-                                                        <li className="list-inline-item me-0"><i className="fas fa-star-half-alt text-warning" /></li>
-                                                    </ul>
-                                                    <p className="mb-0">(Based on todays review)</p>
+                                                    <div className="d-sm-flex mt-1 mt-md-0 align-items-center mx-6">
+                                                        {[...Array(totalStars)].map((_, index) => {
+                                                            return (
+                                                                <ul className="list-inline mb-0">
+                                                                    <i
+                                                                        key={index}
+                                                                        className={
+                                                                            index < avarageRating
+                                                                                ? "fas fa-star text-warning"
+                                                                                : "far fa-star text-warning"} />
+                                                                </ul>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                    <p className="mb-0">(Based on Course review)</p>
                                                 </div>
                                             </div>
                                             {/* Progress-bar and star */}
+
+                                            {/* Progress bar and Rating */}
                                             <div className="col-md-8">
-                                                <div className="row align-items-center">
-                                                    {/* Progress bar and Rating */}
-                                                    <div className="col-6 col-sm-8">
-                                                        {/* Progress item */}
-                                                        <div className="progress progress-sm bg-warning bg-opacity-15">
-                                                            <div className="progress-bar bg-warning" role="progressbar" style={{ width: '100%' }} aria-valuenow={100} aria-valuemin={0} aria-valuemax={100} />
-                                                        </div>
-                                                    </div>
-                                                    <div className="col-6 col-sm-4">
-                                                        {/* Star item */}
-                                                        <ul className="list-inline mb-0">
-                                                            <li className="list-inline-item me-0 small"><i className="fas fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0 small"><i className="fas fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0 small"><i className="fas fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0 small"><i className="fas fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0 small"><i className="fas fa-star text-warning" /></li>
-                                                        </ul>
-                                                    </div>
-                                                    {/* Progress bar and Rating */}
-                                                    <div className="col-6 col-sm-8">
-                                                        {/* Progress item */}
-                                                        <div className="progress progress-sm bg-warning bg-opacity-15">
-                                                            <div className="progress-bar bg-warning" role="progressbar" style={{ width: '80%' }} aria-valuenow={80} aria-valuemin={0} aria-valuemax={100} />
-                                                        </div>
-                                                    </div>
-                                                    <div className="col-6 col-sm-4">
-                                                        {/* Star item */}
-                                                        <ul className="list-inline mb-0">
-                                                            <li className="list-inline-item me-0 small"><i className="fas fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0 small"><i className="fas fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0 small"><i className="fas fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0 small"><i className="fas fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0 small"><i className="far fa-star text-warning" /></li>
-                                                        </ul>
-                                                    </div>
-                                                    {/* Progress bar and Rating */}
-                                                    <div className="col-6 col-sm-8">
-                                                        {/* Progress item */}
-                                                        <div className="progress progress-sm bg-warning bg-opacity-15">
-                                                            <div className="progress-bar bg-warning" role="progressbar" style={{ width: '60%' }} aria-valuenow={60} aria-valuemin={0} aria-valuemax={100} />
-                                                        </div>
-                                                    </div>
-                                                    <div className="col-6 col-sm-4">
-                                                        {/* Star item */}
-                                                        <ul className="list-inline mb-0">
-                                                            <li className="list-inline-item me-0 small"><i className="fas fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0 small"><i className="fas fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0 small"><i className="fas fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0 small"><i className="far fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0 small"><i className="far fa-star text-warning" /></li>
-                                                        </ul>
-                                                    </div>
-                                                    {/* Progress bar and Rating */}
-                                                    <div className="col-6 col-sm-8">
-                                                        {/* Progress item */}
-                                                        <div className="progress progress-sm bg-warning bg-opacity-15">
-                                                            <div className="progress-bar bg-warning" role="progressbar" style={{ width: '40%' }} aria-valuenow={40} aria-valuemin={0} aria-valuemax={100} />
-                                                        </div>
-                                                    </div>
-                                                    <div className="col-6 col-sm-4">
-                                                        {/* Star item */}
-                                                        <ul className="list-inline mb-0">
-                                                            <li className="list-inline-item me-0 small"><i className="fas fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0 small"><i className="fas fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0 small"><i className="far fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0 small"><i className="far fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0 small"><i className="far fa-star text-warning" /></li>
-                                                        </ul>
-                                                    </div>
-                                                    {/* Progress bar and Rating */}
-                                                    <div className="col-6 col-sm-8">
-                                                        {/* Progress item */}
-                                                        <div className="progress progress-sm bg-warning bg-opacity-15">
-                                                            <div className="progress-bar bg-warning" role="progressbar" style={{ width: '20%' }} aria-valuenow={20} aria-valuemin={0} aria-valuemax={100} />
-                                                        </div>
-                                                    </div>
-                                                    <div className="col-6 col-sm-4">
-                                                        {/* Star item */}
-                                                        <ul className="list-inline mb-0">
-                                                            <li className="list-inline-item me-0 small"><i className="fas fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0 small"><i className="far fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0 small"><i className="far fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0 small"><i className="far fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0 small"><i className="far fa-star text-warning" /></li>
-                                                        </ul>
-                                                    </div>
-                                                </div>
+                                                {
+                                                    ratingProgress.map((p) => {
+                                                        return (
+                                                            <div className="row align-items-center">
+                                                                <div className="col-6 col-sm-8">
+                                                                    {/* Progress item */}
+                                                                    <div className="progress progress-sm bg-warning bg-opacity-15">
+                                                                        <div className="progress-bar bg-warning" role="progressbar" style={{ width: `${p.progress}%` }} aria-valuenow={20} aria-valuemin={0} aria-valuemax={100} />
+                                                                    </div>
+                                                                </div>
+                                                                <div className="col-6 col-sm-4">
+                                                                    {/* Star item */}
+                                                                    <ul className="list-inline mb-0">
+                                                                        {[...Array(totalStars)].map((_, index) => {
+                                                                            return (
+
+                                                                                <li className="list-inline-item me-0 small">
+                                                                                    <i
+                                                                                        key={index}
+                                                                                        className={
+                                                                                            index < p.stars
+                                                                                                ? "fas fa-star text-warning"
+                                                                                                : "far fa-star text-warning"} />
+                                                                                </li>
+
+                                                                            );
+                                                                        })}
+                                                                    </ul>
+                                                                </div>
+                                                            </div>
+                                                        )
+                                                    })
+                                                }
                                             </div>
+
+
                                         </div>
                                         {/* Review END */}
                                         {/* Student review START */}
+
+
                                         <div className="row">
                                             {/* Review item START */}
-                                            <div className="d-md-flex my-4">
-                                                {/* Avatar */}
-                                                <div className="avatar avatar-xl me-4 flex-shrink-0">
-                                                    <img className="avatar-img rounded-circle" src="assets/images/avatar/09.jpg" alt="avatar" />
-                                                </div>
-                                                {/* Text */}
-                                                <div>
-                                                    <div className="d-sm-flex mt-1 mt-md-0 align-items-center">
-                                                        <h5 className="me-3 mb-0">Jacqueline Miller</h5>
-                                                        {/* Review star */}
-                                                        <ul className="list-inline mb-0">
-                                                            <li className="list-inline-item me-0"><i className="fas fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0"><i className="fas fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0"><i className="fas fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0"><i className="fas fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0"><i className="far fa-star text-warning" /></li>
-                                                        </ul>
+
+                                            {
+                                                reviews ? '' : <div className="mt-2">
+                                                    <h5 className="mb-4">Leave a Review For This Course</h5>
+                                                    <div>
+                                                        {[1, 2, 3, 4, 5].map((star) => (
+                                                            <span
+                                                                key={star}
+                                                                onClick={() => setRating(star)}
+                                                                style={{ cursor: "pointer", margin: '4px 42px' }}
+                                                            >
+                                                                <i
+                                                                    className={
+                                                                        rating >= star
+                                                                            ? "fas fa-star text-warning"
+                                                                            : "far fa-star text-warning"
+                                                                    }
+                                                                    style={{
+                                                                        fontSize: "40px",
+                                                                        marginTop: "10px",
+                                                                        marginBottom: "20px",
+
+                                                                    }}
+                                                                />
+                                                            </span>
+                                                        ))}
                                                     </div>
-                                                    {/* Info */}
-                                                    <p className="small mb-2">2 days ago</p>
-                                                    <p className="mb-2">Perceived end knowledge certainly day sweetness why cordially. Ask a quick six seven offer see among. Handsome met debating sir dwelling age material. As style lived he worse dried. Offered related so visitors we private removed. Moderate do subjects to distance. </p>
-                                                    {/* Like and dislike button */}
-                                                    <div className="btn-group" role="group" aria-label="Basic radio toggle button group">
-                                                        {/* Like button */}
-                                                        <input type="radio" className="btn-check" name="btnradio" id="btnradio1" />
-                                                        <label className="btn btn-outline-light btn-sm mb-0" htmlFor="btnradio1"><i className="far fa-thumbs-up me-1" />25</label>
-                                                        {/* Dislike button */}
-                                                        <input type="radio" className="btn-check" name="btnradio" id="btnradio2" />
-                                                        <label className="btn btn-outline-light btn-sm mb-0" htmlFor="btnradio2"> <i className="far fa-thumbs-down me-1" />2</label>
+                                                    {/* review */}
+                                                    {rating ?
+                                                        <form className="row g-3" onSubmit={handleSubmit}>
+                                                            <div className="col-12 bg-light-input">
+                                                                <textarea
+                                                                    name='comment'
+                                                                    onBlur={handleBlur}
+                                                                    onChange={handleChange}
+                                                                    value={values.comment}
+                                                                    className="form-control"
+                                                                    id="exampleFormControlTextarea1"
+                                                                    placeholder="Your review" rows={3}
+                                                                    defaultValue={""}
+                                                                />
+                                                            </div>
+                                                            {/* Button */}
+                                                            <div className="col-12">
+                                                                <button type="submit" className="btn btn-primary mb-0">Post Review</button>
+                                                            </div>
+                                                        </form> : ''}
+
+                                                </div>}
+                                            <hr />
+                                            {filterReview?.map((v) => {
+                                                console.log(v);
+
+
+                                                const isMyReview = Auth?.user?._id === v.user_id;
+                                                return (
+                                                    <div className="d-md-flex my-4">
+                                                        {/* Avatar */}
+                                                        <div className="avatar avatar-xl me-4 flex-shrink-0">
+                                                            <img className="avatar-img rounded-circle" src="../assets/images/avatar/09.jpg" alt="avatar" />
+                                                        </div>
+                                                        {/* Text */}
+                                                        <div>
+                                                            <div className="d-sm-flex mt-1 mt-md-0 align-items-center">
+                                                                <h5 className="me-3 mb-0">{v.user_id}</h5>
+                                                                {/* Review star */}
+
+                                                                {[...Array(totalStars)].map((_, index) => {
+                                                                    return (
+                                                                        <ul className="list-inline mb-0">
+                                                                            <i
+                                                                                key={index}
+                                                                                className={
+                                                                                    index < v.rating
+                                                                                        ? "fas fa-star text-warning"
+                                                                                        : "far fa-star text-warning"} />
+                                                                        </ul>
+                                                                    );
+                                                                })}
+
+                                                            </div>
+                                                            {/* Info */}
+                                                            <p className="small mb-2">2 days ago</p>
+                                                            <p className="mb-2">{v.description}.</p>
+
+
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            </div>
-                                            {/* Comment children level 1 */}
-                                            <div className="d-md-flex mb-4 ps-4 ps-md-5">
-                                                {/* Avatar */}
-                                                <div className="avatar avatar-lg me-4 flex-shrink-0">
-                                                    <img className="avatar-img rounded-circle" src="assets/images/avatar/02.jpg" alt="avatar" />
-                                                </div>
-                                                {/* Text */}
-                                                <div>
-                                                    <div className="d-sm-flex mt-1 mt-md-0 align-items-center">
-                                                        <h5 className="me-3 mb-0">Louis Ferguson</h5>
-                                                    </div>
-                                                    {/* Info */}
-                                                    <p className="small mb-2">1 days ago</p>
-                                                    <p className="mb-2">Water timed folly right aware if oh truth. Imprudence attachment him for sympathize. Large above be to means. Dashwood does provide stronger is. But discretion frequently sir she instruments unaffected admiration everything.</p>
-                                                </div>
-                                            </div>
-                                            {/* Divider */}
+                                                )
+                                            })
+                                            }
                                             <hr />
                                             {/* Review item END */}
-                                            {/* Review item START */}
-                                            <div className="d-md-flex my-4">
-                                                {/* Avatar */}
-                                                <div className="avatar avatar-xl me-4 flex-shrink-0">
-                                                    <img className="avatar-img rounded-circle" src="assets/images/avatar/07.jpg" alt="avatar" />
-                                                </div>
-                                                {/* Text */}
-                                                <div>
-                                                    <div className="d-sm-flex mt-1 mt-md-0 align-items-center">
-                                                        <h5 className="me-3 mb-0">Dennis Barrett</h5>
-                                                        {/* Review star */}
-                                                        <ul className="list-inline mb-0">
-                                                            <li className="list-inline-item me-0"><i className="fas fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0"><i className="fas fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0"><i className="fas fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0"><i className="fas fa-star text-warning" /></li>
-                                                            <li className="list-inline-item me-0"><i className="far fa-star text-warning" /></li>
-                                                        </ul>
-                                                    </div>
-                                                    {/* Info */}
-                                                    <p className="small mb-2">2 days ago</p>
-                                                    <p className="mb-2">Handsome met debating sir dwelling age material. As style lived he worse dried. Offered related so visitors we private removed. Moderate do subjects to distance. </p>
-                                                    {/* Like and dislike button */}
-                                                    <div className="btn-group" role="group" aria-label="Basic radio toggle button group">
-                                                        {/* Like button */}
-                                                        <input type="radio" className="btn-check" name="btnradio" id="btnradio3" />
-                                                        <label className="btn btn-outline-light btn-sm mb-0" htmlFor="btnradio3"><i className="far fa-thumbs-up me-1" />25</label>
-                                                        {/* Dislike button */}
-                                                        <input type="radio" className="btn-check" name="btnradio" id="btnradio4" />
-                                                        <label className="btn btn-outline-light btn-sm mb-0" htmlFor="btnradio4"> <i className="far fa-thumbs-down me-1" />2</label>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            {/* Review item END */}
-                                            {/* Divider */}
-                                            <hr />
+
                                         </div>
                                         {/* Student review END */}
                                         {/* Leave Review START */}
-                                        <div className="mt-2">
-                                            <h5 className="mb-4">Leave a Review</h5>
-                                            <form className="row g-3">
-                                                {/* Name */}
-                                                <div className="col-md-6 bg-light-input">
-                                                    <input type="text" className="form-control" id="inputtext" placeholder="Name" aria-label="First name" />
-                                                </div>
-                                                {/* Email */}
-                                                <div className="col-md-6 bg-light-input">
-                                                    <input type="email" className="form-control" placeholder="Email" id="inputEmail4" />
-                                                </div>
-                                                {/* Rating */}
-                                                <div className="col-12 bg-light-input">
-                                                    <select id="inputState2" className="form-select js-choice">
-                                                        <option selected>★★★★★ (5/5)</option>
-                                                        <option>★★★★☆ (4/5)</option>
-                                                        <option>★★★☆☆ (3/5)</option>
-                                                        <option>★★☆☆☆ (2/5)</option>
-                                                        <option>★☆☆☆☆ (1/5)</option>
-                                                    </select>
-                                                </div>
-                                                {/* Message */}
-                                                <div className="col-12 bg-light-input">
-                                                    <textarea className="form-control" id="exampleFormControlTextarea1" placeholder="Your review" rows={3} defaultValue={""} />
-                                                </div>
-                                                {/* Button */}
-                                                <div className="col-12">
-                                                    <button type="submit" className="btn btn-primary mb-0">Post Review</button>
-                                                </div>
-                                            </form>
-                                        </div>
+
+
+
+
+
                                         {/* Leave Review END */}
                                     </div>
+                                    {/* Content END */}
+
                                     {/* Content END */}
                                     {/* Content START */}
                                     <div className="tab-pane fade" id="course-pills-5" role="tabpanel" aria-labelledby="course-pills-tab-5">

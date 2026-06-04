@@ -14,6 +14,8 @@ import { OrderApi } from './api/Order.Api'
 import { PaymentApi } from './api/Payment.Api'
 import { ProgressApi } from './api/Progress.Api'
 import { EnrollmentApi } from './api/Enrollment.APi'
+import { CertificateApi } from './api/Certificate.Api'
+import { ReviewApi } from './api/Review.APi'
 
 // import CategoryDisplaySlice from './Slice/CategoryDisplaySlice'
 
@@ -27,29 +29,33 @@ export const Confstore = () => {
             alert: alertSlice,
             [CourseApi.reducerPath]: CourseApi.reducer,
             [SectionApi.reducerPath]: SectionApi.reducer,
-            [QuizApi.reducerPath]:QuizApi.reducer,
-            [QuizContentApi.reducerPath]:QuizContentApi.reducer,
-            [ContentApi.reducerPath]:ContentApi.reducer,
-            [CartApi.reducerPath]:CartApi.reducer,
-            [CoupanApi.reducerPath]:CoupanApi.reducer,
-            [OrderApi.reducerPath]:OrderApi.reducer,
-            [PaymentApi.reducerPath]:PaymentApi.reducer,
-            [ProgressApi.reducerPath]:ProgressApi.reducer,
-            [EnrollmentApi.reducerPath]:EnrollmentApi.reducer
+            [QuizApi.reducerPath]: QuizApi.reducer,
+            [QuizContentApi.reducerPath]: QuizContentApi.reducer,
+            [ContentApi.reducerPath]: ContentApi.reducer,
+            [CartApi.reducerPath]: CartApi.reducer,
+            [CoupanApi.reducerPath]: CoupanApi.reducer,
+            [OrderApi.reducerPath]: OrderApi.reducer,
+            [PaymentApi.reducerPath]: PaymentApi.reducer,
+            [ProgressApi.reducerPath]: ProgressApi.reducer,
+            [EnrollmentApi.reducerPath]: EnrollmentApi.reducer,
+            [CertificateApi.reducerPath]: CertificateApi.reducer,
+            [ReviewApi.reducerPath]: ReviewApi.reducer
         },
         middleware: (getDefaultMiddleware) =>
-            getDefaultMiddleware().concat([CourseApi.middleware, 
-                                        SectionApi.middleware, 
-                                        QuizApi.middleware, 
-                                        QuizContentApi.middleware,
-                                        ContentApi.middleware,
-                                        CartApi.middleware,
-                                        CoupanApi.middleware,
-                                        OrderApi.middleware,
-                                        PaymentApi.middleware,
-                                        ProgressApi.middleware,
-                                        EnrollmentApi.middleware
-                                    ]),
+            getDefaultMiddleware().concat([CourseApi.middleware,
+            SectionApi.middleware,
+            QuizApi.middleware,
+            QuizContentApi.middleware,
+            ContentApi.middleware,
+            CartApi.middleware,
+            CoupanApi.middleware,
+            OrderApi.middleware,
+            PaymentApi.middleware,
+            ProgressApi.middleware,
+            EnrollmentApi.middleware,
+            CertificateApi.middleware,
+            ReviewApi.middleware
+            ]),
     })
 
     return store
